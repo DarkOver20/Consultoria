@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emisión Digital · Sisalud · Propuesta de consultoría</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F3EEE4; --paper2:#E8E0D0; --card:#FBF8F2; --ink:#16252B; --muted:#66706C;
+  --teal:#0F4C5C; --teal2:#1E6A7C; --teal3:#0A3642; --mint:#BFDCD6; --coral:#D9541E; --coral2:#F0A07C; --gold:#C9A227;
+  --line:rgba(22,37,43,.14);
+  --serif:'Fraunces',Georgia,'Times New Roman',serif;
+  --sans:'Instrument Sans','Segoe UI',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0b1e24;overflow:hidden;font-family:var(--sans);color:var(--ink)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#viewport{position:fixed;inset:0;overflow:hidden}
+#stage{width:1600px;height:900px;position:absolute;left:50%;top:50%;transform-origin:center center}
+.slide{position:absolute;inset:0;overflow:hidden;background:var(--paper);opacity:0;visibility:hidden;
+  transition:opacity .55s var(--ease),visibility 0s linear .55s;padding:80px 110px 90px;display:flex;flex-direction:column;justify-content:center}
+.slide.active{opacity:1;visibility:visible;transition:opacity .55s var(--ease)}
+.slide::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.12 0 0 0 0 0.1 0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");}
+.slide.dark{background:radial-gradient(1200px 700px at 85% 10%,#17606F 0%,var(--teal) 45%,var(--teal3) 100%);color:#EEF3F1}
+.slide.dark::before{opacity:.35}
+.slide > *{position:relative}
+
+/* tipografía */
+.eyebrow{font-family:var(--mono);font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:var(--coral);display:flex;gap:14px;align-items:center}
+.eyebrow::before{content:"";width:34px;height:2px;background:currentColor}
+.dark .eyebrow{color:var(--coral2)}
+h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-.02em;line-height:1.02;font-variation-settings:"opsz" 144}
+h2{font-size:64px;margin:18px 0 10px;max-width:1150px}
+h2 em,h1 em{font-style:italic;font-weight:400;color:var(--coral)}
+.dark h2 em,.dark h1 em{color:var(--coral2)}
+.lead{font-size:24px;line-height:1.45;color:var(--muted);max-width:980px}
+.dark .lead{color:#BFD3D0}
+.note{font-family:var(--mono);font-size:13px;color:var(--muted);letter-spacing:.02em}
+.dark .note{color:#9DB8B4}
+.num{font-family:var(--serif);font-variant-numeric:lining-nums tabular-nums}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(22px);transition:opacity .7s var(--ease),transform .7s var(--ease);transition-delay:calc(var(--d,0) * 90ms + 150ms)}
+.slide.active .rv{opacity:1;transform:none}
+
+/* chrome */
+#chrome{position:fixed;inset:0;pointer-events:none;z-index:10}
+#bar{position:absolute;left:0;top:0;height:3px;background:var(--coral);transition:width .5s var(--ease)}
+#phase{position:absolute;left:28px;top:22px;font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.7);mix-blend-mode:difference}
+#ctrl{position:absolute;right:22px;bottom:18px;display:flex;gap:8px;align-items:center;pointer-events:auto}
+#ctrl button{width:40px;height:40px;border-radius:50%;background:rgba(15,76,92,.92);color:#fff;display:grid;place-items:center;transition:transform .2s,background .2s;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#ctrl button:hover{transform:scale(1.08);background:var(--coral)}
+#ctrl svg{width:18px;height:18px}
+#count{font-family:var(--mono);font-size:13px;color:#fff;background:rgba(15,76,92,.92);padding:10px 14px;border-radius:20px;min-width:74px;text-align:center}
+#menu{position:fixed;top:0;right:0;bottom:0;width:380px;background:#0E2F38;color:#E6EEEC;z-index:20;transform:translateX(100%);transition:transform .45s var(--ease);padding:30px 26px;overflow:auto;box-shadow:-20px 0 40px rgba(0,0,0,.3)}
+#menu.open{transform:none}
+#menu h4{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--coral2);margin-bottom:18px}
+#menu ol{list-style:none;counter-reset:m}
+#menu li button{display:flex;gap:12px;width:100%;text-align:left;padding:9px 10px;border-radius:8px;font-size:15px;color:#D6E3E0}
+#menu li button:hover,#menu li button.cur{background:rgba(255,255,255,.08);color:#fff}
+#menu li button span{font-family:var(--mono);font-size:12px;color:#7FA5A0;min-width:24px;padding-top:2px}
+#hint{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);font-family:var(--mono);font-size:12px;color:#fff;background:rgba(0,0,0,.45);padding:8px 14px;border-radius:20px;z-index:11;transition:opacity .6s;pointer-events:none}
+
+/* ---------- componentes ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 18px 40px -28px rgba(15,40,45,.45)}
+.dark .card{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);box-shadow:none}
+.grid{display:grid;gap:22px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);font-size:15px;background:var(--card)}
+.dark .pill{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.18)}
+.tag{font-family:var(--mono);font-size:12px;letter-spacing:.06em;padding:4px 8px;border-radius:6px;background:#F7D9CB;color:#9A3412;display:inline-block}
+.ic{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.stamp{position:absolute;right:110px;top:84px;font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--muted);border:1.5px solid var(--line);padding:7px 11px;border-radius:6px;transform:rotate(2deg)}
+.dark .stamp{color:#9DB8B4;border-color:rgba(255,255,255,.2)}
+
+/* S1 portada */
+#s-portada h1{font-size:168px;line-height:.9;margin:26px 0 26px}
+#s-portada .meta{display:flex;gap:44px;margin-top:56px;font-size:17px;color:#BFD3D0}
+#s-portada .meta b{display:block;font-family:var(--mono);font-weight:400;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--coral2);margin-bottom:6px}
+.pile{position:absolute;right:120px;top:170px;width:430px;height:520px}
+.sheet{position:absolute;width:330px;height:420px;background:#F4EEE2;border-radius:6px;box-shadow:0 20px 40px rgba(0,0,0,.25);padding:34px 30px}
+.sheet i{display:block;height:9px;background:#D9D0BE;border-radius:4px;margin-bottom:16px}
+.sheet:nth-child(1){left:10px;top:40px;transform:rotate(-9deg);animation:fly1 6s var(--ease) infinite}
+.sheet:nth-child(2){left:40px;top:20px;transform:rotate(5deg);animation:fly2 6s var(--ease) infinite}
+.sheet:nth-child(3){left:60px;top:60px;transform:rotate(-2deg);animation:fly3 6s var(--ease) infinite}
+.digi{position:absolute;left:70px;top:50px;width:340px;height:430px;border-radius:22px;background:linear-gradient(160deg,#FFFFFF,#E7F1EF);box-shadow:0 30px 60px rgba(0,0,0,.35);padding:28px;color:var(--ink);opacity:0;animation:digi 6s var(--ease) infinite}
+.digi .row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #DCE7E5;font-size:16px}
+.digi .row .ok{width:24px;height:24px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:13px}
+.digi .hd{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--teal2);margin-bottom:10px}
+.digi .big{font-family:var(--serif);font-size:54px;color:var(--teal);margin-top:16px}
+@keyframes fly1{0%,30%{opacity:1;transform:rotate(-9deg)}45%,100%{opacity:0;transform:translate(-160px,60px) rotate(-30deg)}}
+@keyframes fly2{0%,34%{opacity:1;transform:rotate(5deg)}50%,100%{opacity:0;transform:translate(170px,-40px) rotate(25deg)}}
+@keyframes fly3{0%,38%{opacity:1}55%,100%{opacity:0;transform:translateY(80px) scale(.9)}}
+@keyframes digi{0%,42%{opacity:0;transform:scale(.92) translateY(20px)}58%,92%{opacity:1;transform:none}100%{opacity:0}}
+
+/* S2 */
+.huge{font-family:var(--serif);font-size:330px;line-height:.8;color:var(--coral);font-weight:500;letter-spacing:-.05em}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:40px}
+.stat{padding:28px 30px}
+.stat .v{font-family:var(--serif);font-size:72px;color:var(--teal);line-height:1}
+.stat p{font-size:19px;color:var(--muted);margin-top:10px;line-height:1.35}
+
+/* S3 proceso */
+.track{display:grid;grid-template-columns:repeat(9,1fr);gap:12px;margin-top:44px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 14px 20px;text-align:left;min-height:220px;display:flex;flex-direction:column;gap:10px;transition:transform .25s var(--ease),box-shadow .25s,border-color .25s;position:relative}
+.step:nth-child(odd){transform:rotate(-1.2deg)}.step:nth-child(even){transform:rotate(1deg)}
+.step:hover,.step.on{transform:translateY(-8px) rotate(0);box-shadow:0 22px 40px -20px rgba(15,40,45,.5);border-color:var(--coral)}
+.step .n{font-family:var(--mono);font-size:13px;color:var(--coral)}
+.step b{font-size:17px;line-height:1.2}
+.step .ic{color:var(--teal);margin-top:auto}
+.detail{margin-top:30px;display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.detail .card{padding:24px 28px;min-height:120px}
+.detail h4{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.detail p{font-size:28px;line-height:1.35}
+.detail .bad p{color:#9A3412}
+
+/* S4 */
+.why{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:50px}
+.why .card{padding:34px 30px;min-height:400px;display:flex;flex-direction:column}
+.why .v{font-family:var(--serif);font-size:54px;white-space:nowrap;line-height:1;color:var(--teal);margin-bottom:18px;letter-spacing:-.02em}
+.why .v.s{font-size:34px;font-family:var(--mono);letter-spacing:0}
+.why h3{font-size:26px;margin-bottom:12px}
+.why p{font-size:20px;line-height:1.45;color:var(--muted)}
+
+/* S5 FOCO */
+.foco{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:40px}
+.letter{border-radius:20px;padding:22px 24px;text-align:left;border:1.5px solid rgba(255,255,255,.18);transition:all .35s var(--ease);background:rgba(255,255,255,.04)}
+.letter .L{font-family:var(--serif);font-size:96px;line-height:.9;color:var(--coral2)}
+.letter b{display:block;font-size:22px;margin-top:6px}
+.letter.on{background:#F3EEE4;color:var(--ink);border-color:#F3EEE4;transform:translateY(-6px)}
+.letter.on .L{color:var(--coral)}
+.fpanel{margin-top:24px;display:grid;grid-template-columns:1.05fr 1.6fr;gap:22px}
+.fpanel .card{padding:26px 30px}
+.fpanel p{font-size:22px;line-height:1.45}
+.fpanel .tools{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+.phases{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.ph{border-radius:12px;padding:14px;background:rgba(255,255,255,.08);min-height:132px}
+.ph small{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:#9DB8B4;text-transform:uppercase}
+.ph div{font-size:18px;margin-top:8px;line-height:1.3}
+
+/* S6 situación */
+.quote{font-family:var(--serif);font-style:italic;font-size:34px;line-height:1.32;font-weight:350;color:var(--ink);padding:40px 46px;position:relative}
+.quote::before{content:"“";position:absolute;left:18px;top:-28px;font-size:150px;color:var(--coral);font-style:normal}
+.quote footer{font-family:var(--mono);font-style:normal;font-size:13px;color:var(--muted);margin-top:20px;letter-spacing:.06em}
+.wants{display:grid;gap:14px}
+.want{display:flex;gap:16px;align-items:flex-start;padding:18px 20px}
+.want .ic{color:var(--coral);flex:none;margin-top:2px}
+.want p{font-size:20px;line-height:1.35}
+
+/* S7 contrato */
+.terms{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}
+.term{padding:22px 24px}
+.term small{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.term div{font-size:21px;margin-top:8px;line-height:1.35}
+.paybar{display:flex;height:64px;border-radius:14px;overflow:hidden;margin-top:12px}
+.paybar div{display:flex;flex-direction:column;justify-content:center;padding:0 14px;color:#fff;font-size:14px;border-right:2px solid var(--paper)}
+.paybar div b{font-family:var(--serif);font-size:22px}
+.raci{width:100%;border-collapse:separate;border-spacing:0 5px;font-size:16px}
+.raci th{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500;text-align:center;padding:0 6px}
+.raci th:first-child{text-align:left}
+.raci td{background:var(--card);padding:9px 10px;text-align:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.raci td:first-child{text-align:left;border-left:1px solid var(--line);border-radius:10px 0 0 10px}
+.raci td:last-child{border-right:1px solid var(--line);border-radius:0 10px 10px 0}
+.raci .A{background:var(--teal);color:#fff;font-weight:700}
+.raci .R{color:var(--coral);font-weight:700}
+.raci tr:hover td{border-color:var(--coral)}
+
+/* S8 diagnóstico */
+.tools6{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.tool{padding:20px 22px}
+.tool .k{font-family:var(--serif);font-size:46px;color:var(--teal);line-height:1}
+.tool b{display:block;font-size:18px;margin-top:6px}
+.tool p{font-size:16px;color:var(--muted);margin-top:4px;line-height:1.35}
+.fish{position:relative}
+.fish svg{width:100%;height:auto;overflow:visible}
+.bone{cursor:pointer}
+.bone text{font-family:var(--sans);font-size:17px;font-weight:600;fill:var(--ink)}
+.bone line{stroke:var(--teal);stroke-width:3;transition:stroke .2s}
+.bone circle{fill:var(--paper);stroke:var(--teal);stroke-width:3;transition:all .2s}
+.bone:hover line,.bone.on line{stroke:var(--coral)}
+.bone:hover circle,.bone.on circle{fill:var(--coral);stroke:var(--coral)}
+.cause{margin-top:6px;padding:20px 24px;font-size:20px;line-height:1.4;min-height:96px}
+.cause b{color:var(--coral)}
+
+/* S9 hallazgos */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:34px}
+.kpi{padding:24px 24px}
+.kpi small{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--coral)}
+.kpi .v{font-family:var(--serif);font-size:52px;color:var(--teal);margin:8px 0 4px;line-height:1}
+.kpi p{font-size:16px;color:var(--muted);line-height:1.3}
+.env{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px}
+.env .card{padding:18px 20px;background:transparent;border-style:dashed}
+.env b{font-size:17px;display:block;margin-bottom:6px}
+.env p{font-size:15px;color:var(--muted);line-height:1.35}
+
+/* S10 antes/después */
+.compare{position:relative;height:560px;margin-top:30px;border-radius:24px;overflow:hidden;user-select:none;box-shadow:0 30px 60px rgba(0,0,0,.35)}
+.layer{position:absolute;inset:0;padding:40px 50px;display:flex;flex-direction:column}
+.layer.before{background:#EFE7D8;color:var(--ink)}
+.layer.after{background:linear-gradient(135deg,#F8FBFA,#DDEDEA);color:var(--ink);clip-path:inset(0 0 0 var(--x,50%))}
+.layer h3{font-size:40px;display:flex;align-items:baseline;gap:18px}
+.layer h3 small{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:400}
+.layer .kp{display:flex;gap:34px;margin-top:auto;max-width:48%}
+.layer .kp div{font-size:16px;color:var(--muted)}
+.layer .kp b{display:block;font-family:var(--serif);font-size:60px;font-weight:600;line-height:1}
+.before .kp b{color:var(--coral)}
+.after .kp b{color:var(--teal)}
+.mess{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px;max-width:46%}
+.mess span{background:#FFFDF7;border:1px solid #D8CDB8;padding:10px 14px;border-radius:4px;font-size:17px;box-shadow:2px 3px 0 rgba(0,0,0,.05)}
+.mess span:nth-child(3n){transform:rotate(-2deg)}.mess span:nth-child(3n+1){transform:rotate(1.5deg)}
+.flow{display:flex;gap:10px;align-items:center;margin-top:24px;flex-wrap:wrap;justify-content:flex-end;max-width:47%;margin-left:auto}
+.flow span{background:var(--teal);color:#fff;padding:12px 16px;border-radius:12px;font-size:17px}
+.flow i{color:var(--teal2);font-style:normal;font-size:20px}
+.after .inner{text-align:right;display:flex;flex-direction:column;height:100%}
+.after .kp{justify-content:flex-end;margin-left:auto}
+.after h3{justify-content:flex-end}
+.handle{position:absolute;top:0;bottom:0;left:var(--x,50%);width:0;z-index:3}
+.handle::before{content:"";position:absolute;top:0;bottom:0;left:-1.5px;width:3px;background:var(--coral)}
+.handle span{position:absolute;top:50%;left:-30px;width:60px;height:60px;margin-top:-30px;border-radius:50%;background:var(--coral);color:#fff;display:grid;place-items:center;box-shadow:0 10px 24px rgba(0,0,0,.3);cursor:ew-resize;font-size:22px}
+#cmpRange{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;z-index:4}
+
+/* S11 solución */
+.hub{position:relative;height:600px;margin-top:10px}
+.hub .core{position:absolute;left:50%;top:50%;width:250px;height:250px;margin:-125px 0 0 -125px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;text-align:center;padding:30px;box-shadow:0 0 0 18px rgba(15,76,92,.12),0 0 0 40px rgba(15,76,92,.06)}
+.hub .core b{font-family:var(--serif);font-size:30px;line-height:1.1;font-weight:500}
+.hub .core small{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.12em;margin-top:10px;color:var(--mint)}
+.node{position:absolute;width:230px;padding:16px 18px;text-align:left;transition:transform .25s var(--ease),border-color .25s}
+.node .k{font-family:var(--mono);font-size:12px;color:var(--coral)}
+.node b{display:block;font-size:19px;margin:4px 0 0}
+.node p{font-size:15px;color:var(--muted);line-height:1.35;max-height:0;overflow:hidden;transition:max-height .35s var(--ease),margin .35s;margin-top:0}
+.node:hover,.node.on{transform:scale(1.04);border-color:var(--coral);z-index:2}
+.node:hover p,.node.on p{max-height:120px;margin-top:8px}
+.ring{position:absolute;left:50%;top:50%;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;border:2px dashed rgba(15,76,92,.25)}
+.ring span{position:absolute;left:50%;top:-14px;transform:translateX(-50%);background:var(--paper);padding:2px 12px;font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--teal2)}
+
+/* S12 gantt */
+.gantt{margin-top:30px;position:relative}
+.gmonths{display:grid;grid-template-columns:330px 1fr;font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.1em}
+.gmonths .ms{position:relative;height:26px}
+.gmonths .ms span{position:absolute;top:0;border-left:1px solid var(--line);padding-left:8px;height:100%}
+.grow{display:grid;grid-template-columns:330px 1fr;align-items:center;border-top:1px solid var(--line);min-height:62px}
+.grow .lbl{font-size:18px;padding-right:18px}
+.grow .lbl small{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.08em}
+.grow .lane{position:relative;height:56px}
+.gbar{position:absolute;top:11px;height:34px;border-radius:9px;background:var(--teal);color:#fff;font-size:13px;display:flex;align-items:center;padding:0 12px;white-space:nowrap;cursor:pointer;transform-origin:left;transform:scaleX(0);transition:transform .8s var(--ease),background .2s,box-shadow .2s;font-family:var(--mono)}
+.slide.active .gbar{transform:scaleX(1)}
+.gbar.exe{background:var(--teal2)}.gbar.val{background:var(--coral)}
+.gbar:hover,.gbar.on{background:var(--ink);box-shadow:0 10px 20px -8px rgba(0,0,0,.5)}
+.gdet{margin-top:22px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.gdet .card{padding:18px 22px}
+.gdet small{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.gdet div div{font-size:19px;margin-top:6px;line-height:1.35}
+
+/* S13 OKR */
+.okr{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:36px}
+.okr .card{padding:30px 26px 18px}
+.okr .o{font-family:var(--mono);font-size:13px;color:var(--coral)}
+.okr h3{font-size:25px;margin:8px 0 18px;line-height:1.12;min-height:84px}
+.kr{margin-bottom:26px}
+.kr p{font-size:17px;color:var(--muted);margin-bottom:6px;line-height:1.3}
+.kr .bars{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:13px}
+.kr .track2{flex:1;height:12px;border-radius:6px;background:#E5DED0;position:relative;overflow:hidden}
+.kr .fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--teal);width:0;transition:width 1.2s var(--ease) .4s}
+.kr .from{color:var(--coral)}.kr .to{color:var(--teal);font-weight:600}
+
+/* S14 capacidad */
+.cap{margin-top:40px;display:grid;gap:30px}
+.caprow{display:grid;grid-template-columns:210px 1fr 170px;align-items:center;gap:20px}
+.caprow .lbl{font-size:22px}
+.caprow .lbl small{display:block;font-family:var(--mono);font-size:12px;color:#9DB8B4}
+.capbar{height:78px;position:relative;display:flex;border-radius:10px;overflow:visible}
+.capbar .seg{height:100%;width:0;transition:width 1s var(--ease);display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;overflow:hidden;white-space:nowrap}
+.capbar .seg:first-child{border-radius:10px 0 0 10px}.capbar .seg:last-child{border-radius:0 10px 10px 0}
+.capline{position:absolute;top:-14px;bottom:-14px;border-left:2px dashed var(--coral2)}
+.capline span{position:absolute;top:-24px;left:-40px;width:200px;font-family:var(--mono);font-size:11px;color:var(--coral2);letter-spacing:.08em}
+.caprow .h{font-family:var(--serif);font-size:46px}
+.legend{display:flex;gap:24px;font-size:15px;color:#BFD3D0}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:8px;vertical-align:-2px}
+.freed{margin-top:30px;display:grid;grid-template-columns:auto 1fr;gap:34px;align-items:center;padding:28px 34px}
+.freed .v{font-family:var(--serif);font-size:96px;color:var(--coral2);line-height:.9}
+.freed p{font-size:24px;line-height:1.4}
+
+/* S15 ejecución */
+.olas{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px}
+.ola{padding:24px 26px;position:relative;overflow:hidden}
+.ola .w{font-family:var(--serif);font-size:110px;position:absolute;right:16px;top:-14px;color:rgba(15,76,92,.08);font-weight:700}
+.ola small{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--coral)}
+.ola h3{font-size:28px;margin:6px 0 10px}
+.ola p{font-size:19px;color:var(--muted);line-height:1.4}
+.loop{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:24px}
+.loop div{padding:18px 22px;border:1px solid var(--line);background:var(--card);font-size:17px;line-height:1.35;position:relative}
+.loop div:first-child{border-radius:14px 0 0 14px}.loop div:last-child{border-radius:0 14px 14px 0}
+.loop div b{display:block;font-family:var(--mono);font-size:12px;color:var(--coral);margin-bottom:4px}
+.adkar{display:flex;align-items:flex-end;gap:10px;margin-top:24px;height:170px}
+.adkar div{flex:1;background:var(--teal);color:#fff;border-radius:12px 12px 0 0;padding:14px 16px;font-size:15px;line-height:1.3;display:flex;flex-direction:column;justify-content:flex-start}
+.adkar div b{font-family:var(--serif);font-size:22px;margin-bottom:4px}
+
+/* S16 riesgos */
+.heat{display:grid;grid-template-columns:60px repeat(3,1fr);grid-template-rows:repeat(3,150px) 40px;gap:8px;width:720px}
+.heat .cellh{border-radius:12px;position:relative;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:10px;padding:10px}
+.heat .ax{font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center;letter-spacing:.08em;text-transform:uppercase}
+.heat .ax.v{writing-mode:vertical-rl;transform:rotate(180deg)}
+.dot{width:46px;height:46px;border-radius:50%;background:var(--ink);color:#fff;font-family:var(--mono);font-size:16px;display:grid;place-items:center;transition:transform .2s,background .2s;box-shadow:0 6px 14px rgba(0,0,0,.25)}
+.dot:hover,.dot.on{transform:scale(1.18);background:var(--coral)}
+.rdet{padding:30px 32px}
+.rdet small{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.rdet h3{font-size:34px;margin:8px 0 14px}
+.rdet p{font-size:21px;line-height:1.45}
+.rdet .lv{display:flex;gap:10px;margin:14px 0 18px}
+
+/* S17 validación */
+.vt{width:100%;border-collapse:separate;border-spacing:0 6px;margin-top:20px}
+.vt th{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:500;text-align:left;padding:0 14px}
+.vt td{background:var(--card);padding:15px 16px;font-size:20px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.vt td:first-child{border-left:1px solid var(--line);border-radius:10px 0 0 10px}
+.vt td:last-child{border-right:1px solid var(--line);border-radius:0 10px 10px 0;color:var(--muted);font-size:16px}
+.vt .b{color:var(--coral);font-family:var(--mono)}.vt .m{color:var(--teal);font-family:var(--mono);font-weight:600}
+.q3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}
+.q3 .card{padding:18px 22px}
+.q3 b{font-family:var(--serif);font-size:22px;color:var(--teal);display:block;margin-bottom:6px}
+.q3 p{font-size:16px;line-height:1.4;color:var(--muted)}
+
+/* S18 inversión */
+.inv{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:30px}
+.hbars .r{display:grid;grid-template-columns:250px 1fr 90px;align-items:center;gap:14px;margin-bottom:12px;font-size:17px}
+.hbars .t{height:24px;background:#E5DED0;border-radius:6px;overflow:hidden}
+.hbars .f{height:100%;background:var(--teal);width:0;transition:width 1s var(--ease) .3s;border-radius:6px}
+.hbars .r span:last-child{font-family:var(--mono);text-align:right}
+.stack{display:flex;height:90px;border-radius:14px;overflow:hidden;margin:16px 0 14px}
+.stack div{display:flex;align-items:flex-end;padding:10px 12px;color:#fff;font-size:13px;font-family:var(--mono);line-height:1.2}
+.tot{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);padding-top:12px;margin-top:8px}
+.tot b{font-family:var(--serif);font-size:48px}
+.legend2{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;font-size:15px}
+.legend2 i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px}
+
+/* S19 ROI */
+.roi{display:grid;grid-template-columns:440px 1fr;gap:34px;margin-top:26px}
+.ctrls .card{padding:22px 26px}
+.sl{margin-bottom:20px}
+.sl label{display:flex;justify-content:space-between;font-size:17px;margin-bottom:8px}
+.sl label b{font-family:var(--mono);color:var(--coral2);font-weight:500}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:4px;background:rgba(255,255,255,.2);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--coral2);border:3px solid #fff;cursor:pointer}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--coral2);border:3px solid #fff;cursor:pointer}
+.scen{display:flex;gap:8px;margin-bottom:22px}
+.scen button{flex:1;padding:10px 8px;border-radius:10px;border:1px solid rgba(255,255,255,.25);font-size:15px;transition:all .2s}
+.scen button.on{background:#F3EEE4;color:var(--ink);border-color:#F3EEE4}
+.outs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.outs .card{padding:18px 20px}
+.outs small{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#9DB8B4}
+.outs .v{font-family:var(--serif);font-size:42px;white-space:nowrap;line-height:1.05;margin-top:6px}
+.chart{margin-top:16px;padding:18px 20px 8px}
+.chart svg{width:100%;height:360px;overflow:visible}
+.chart text{font-family:var(--mono);font-size:12px;fill:#9DB8B4}
+
+/* S20 cierre */
+.closing h2{font-size:160px;line-height:.95;max-width:1300px}
+.next{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:56px}
+.next .card{padding:24px 26px}
+.next .n{font-family:var(--serif);font-size:54px;color:var(--coral2);line-height:1}
+.next p{font-size:20px;margin-top:8px;line-height:1.35}
+.next small{font-family:var(--mono);font-size:12px;color:#9DB8B4;letter-spacing:.08em}
+
+/* S21 anexo */
+.cmp{columns:2;column-gap:40px;margin-top:30px}
+.cmp div{break-inside:avoid;display:grid;grid-template-columns:28px 1fr auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:17px;align-items:center}
+.cmp .ck{width:24px;height:24px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:13px}
+.cmp span:last-child{font-family:var(--mono);font-size:13px;color:var(--coral)}
+.laws{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+
+
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.chips .pill{font-size:17px}.chips b{color:var(--coral);font-family:var(--serif);font-size:20px}
+.obj{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:44px}
+.obj .card{padding:32px 28px;min-height:330px;display:flex;flex-direction:column}
+.obj small{font-family:var(--mono);font-size:13px;color:var(--coral)}
+.obj h3{font-size:28px;margin:10px 0 auto;line-height:1.12}
+.obj .ft{display:flex;align-items:baseline;gap:10px;white-space:nowrap;margin-top:30px;font-family:var(--serif)}
+.obj .ft span{font-size:28px;color:var(--muted);text-decoration:line-through;text-decoration-color:var(--coral)}
+.obj .ft i{font-style:normal;color:var(--coral);font-size:28px}.obj .ft b{font-size:58px;color:var(--teal);line-height:1}
+.obj p{font-size:17px;color:var(--muted);margin-top:6px}
+.val{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:26px;border-top:2px solid var(--ink)}
+.val div{padding:22px 24px 0 0}.val b{font-family:var(--serif);font-size:26px;color:var(--teal)}.val p{font-size:18px;color:var(--muted);margin-top:6px;line-height:1.4}
+.fin{display:grid;grid-template-columns:520px 1fr;gap:34px;margin-top:30px}
+.fin .lbl{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#9DB8B4}
+.fin .big{font-family:var(--serif);font-size:84px;line-height:1;margin:8px 0 18px;color:#fff}
+#invList div{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:17px;color:#D6E3E0}
+#invList span:last-child{font-family:var(--mono)}
+.rec{display:flex;justify-content:space-between;align-items:baseline;margin-top:18px;font-size:17px;color:#BFD3D0}.rec b{font-family:var(--serif);font-size:30px;color:var(--coral2)}
+.outs{grid-template-columns:1fr 1fr!important}
+#notes{position:fixed;left:0;right:0;bottom:0;background:rgba(8,28,34,.96);color:#E6EEEC;z-index:15;padding:18px 140px 22px 28px;font-size:18px;line-height:1.5;transform:translateY(100%);transition:transform .35s var(--ease)}
+#notes.open{transform:none}#notes small{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--coral2);margin-bottom:6px}
+@media print{#notes{display:none}}
+
+@media (max-width:700px){#hint{display:none}#phase{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.gbar{transform:none}}
+@media print{
+  @page{size:1600px 900px;margin:0}
+  html,body{overflow:visible;background:#fff}
+  #viewport{position:static;display:block}
+  #stage{transform:none!important;position:static;width:1600px;height:auto}
+  .slide{position:relative;opacity:1;visibility:visible;width:1600px;height:900px;page-break-after:always;break-after:page}
+  .rv{opacity:1;transform:none}.gbar{transform:none}
+  #chrome,#menu,#hint{display:none}
+}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+
+<section data-notes="Presentarme. Contar en una frase el objetivo: pasar de 12 a 3 días para emitir un contrato sin contratar más personal. Aclarar que es un caso académico con cifras supuestas." class="slide dark" id="s-portada" data-phase="Propuesta de consultoría" data-title="Portada">
+  <div class="eyebrow rv">Propuesta de consultoría · Transformación digital</div>
+  <h1 class="rv" style="--d:1">Emisión<br><em>Digital</em></h1>
+  <p class="lead rv" style="--d:2;max-width:760px">Cómo el Departamento de Emisión de Sisalud pasa de <b style="color:#fff">12 días a 3</b> para emitir un contrato, sin aumentar su nómina.</p>
+  <div class="meta rv" style="--d:3">
+    <div><b>Elaborado por</b>Anibal Morillo<br>Consultor tecnológico</div>
+    <div><b>Fecha</b>9 de diciembre de 2026<br>Válida hasta el 8 de enero de 2027</div>
+    <div><b>Cliente</b>Sisalud · Medicina prepagada<br>Venezuela</div>
+  </div>
+  <div class="pile" aria-hidden="true">
+    <div class="sheet"><i style="width:60%"></i><i></i><i style="width:80%"></i><i></i><i style="width:45%"></i><i></i><i style="width:70%"></i></div>
+    <div class="sheet"><i style="width:40%"></i><i></i><i></i><i style="width:85%"></i><i></i><i style="width:55%"></i></div>
+    <div class="sheet"><i style="width:70%"></i><i></i><i style="width:90%"></i><i></i><i style="width:35%"></i><i></i><i></i></div>
+    <div class="digi"><div class="hd">EXPEDIENTE DIGITAL · EXP-2027-0001</div>
+      <div class="row"><span class="ok">✓</span>Solicitud recibida en línea</div>
+      <div class="row"><span class="ok">✓</span>Documentos validados</div>
+      <div class="row"><span class="ok">✓</span>Suscripción aprobada</div>
+      <div class="row"><span class="ok">✓</span>Contrato firmado</div>
+      <div class="big">3 días</div></div>
+  </div>
+</section>
+
+<section data-notes="Leer la voz del cliente. Explicar por qué 12 días es caro: el equipo no da abasto, casi 1 de cada 5 expedientes vuelve y la mora cancela contratos. Por qué ahora: nueva normativa de facturación del SENIAT en 2026 y exigencias de trazabilidad de la SUDEASEG." class="slide" data-phase="Fase I · Contacto inicial" data-title="El punto de partida">
+  <div class="eyebrow rv">Fase I · Contacto inicial</div>
+  <div style="display:grid;grid-template-columns:1fr 1.15fr;gap:60px;align-items:center;margin-top:20px">
+    <div>
+      <div class="huge rv" style="--d:1"><span class="count" data-to="12">0</span></div>
+      <h2 class="rv" style="--d:2;font-size:54px">días para emitir <em>un solo contrato.</em></h2>
+      <div class="chips rv" style="--d:4"><span class="pill"><b>100 %</b> del equipo ocupado</span><span class="pill"><b>18 %</b> expedientes devueltos</span><span class="pill"><b>14 %</b> contratos en mora</span></div>
+    </div>
+    <blockquote class="card quote rv" style="--d:3">Revisamos los documentos a mano y se pierde mucho tiempo haciendolo. El cliente tiene que venir a firmar y no percibe ningun beneficio solo papeleo. Los avisos de cobro los mandamos uno por uno y conciliar los pagos móviles nos lleva días.
+      <footer>GERENCIA DE SISALUD · TESTIMONIO PARA EL CASO</footer></blockquote>
+  </div>
+</section>
+
+<section data-notes="Tocar 2 o 3 pasos, no todos. Recomendado: revisión documental, firma y avisos de cobro. Mensaje: ningún paso está conectado con el siguiente." class="slide" data-phase="Fase I · Contacto inicial" data-title="El proceso hoy">
+  <div class="eyebrow rv">Así se emite hoy un contrato</div>
+  <h2 class="rv" style="--d:1">Nueve pasos manuales. <em>Ninguno conectado con el siguiente.</em></h2>
+  <p class="note rv" style="--d:2">Toca cada paso para ver qué pasa.</p>
+  <div class="track rv" style="--d:3" id="track"></div>
+  <div class="detail rv" style="--d:4">
+    <div class="card"><h4>Cómo se hace hoy</h4><p id="stepHow"></p></div>
+    <div class="card bad"><h4>El problema</h4><p id="stepPain"></p></div>
+  </div>
+</section>
+
+<section data-notes="Es la metodología de gestión estratégica que pide la pauta. F concentra prioridades (OKR), O optimiza el proceso antes de automatizarlo (Lean, BPMN), C acompaña a las personas (ADKAR), O mide cada semana. Tocar cada letra para mostrar qué hace en cada fase." class="slide dark" data-phase="Metodología" data-title="Metodología FOCO">
+  <div class="eyebrow rv">Metodología de gestión estratégica</div>
+  <h2 class="rv" style="--d:1">FOCO: <em>pocas prioridades, bien medidas.</em></h2>
+  <div class="foco rv" style="--d:2" id="foco"></div>
+  <div class="fpanel rv" style="--d:3">
+    <div class="card"><p id="fWhat"></p><div class="tools" id="fTools"></div></div>
+    <div class="phases" id="fPhases"></div>
+  </div>
+</section>
+
+<section data-notes="Fase II. Con estas herramientas se mide el proceso con el propio equipo; ahí empieza el cambio. Tocar 2 espinas del Ishikawa: método y tecnología." class="slide" data-phase="Fase II · Diagnóstico" data-title="Cómo diagnosticamos">
+  <div class="eyebrow rv">Fase II · Diagnóstico</div>
+  <h2 class="rv" style="--d:1">Aquí <em>empieza el cambio:</em> el equipo mide su propio proceso.</h2>
+  <div style="display:grid;grid-template-columns:1fr 1.1fr;gap:34px;margin-top:24px">
+    <div class="tools6">
+      <div class="card tool rv" style="--d:2"><div class="k">11</div><b>Entrevistas</b><p>Gerencia, Emisión, asesores, finanzas y TI</p></div>
+      <div class="card tool rv" style="--d:2"><div class="k">155</div><b>Encuestas</b><p>Equipo y muestra de afiliados</p></div>
+      <div class="card tool rv" style="--d:3"><div class="k">1</div><b>Recorrido</b><p>Una solicitud, de principio a fin</p></div>
+      <div class="card tool rv" style="--d:3"><div class="k">3 sem</div><b>Medición de tiempos</b><p>Cada transacción registrada</p></div>
+      <div class="card tool rv" style="--d:4"><div class="k">100</div><b>Expedientes</b><p>Revisión de errores y faltantes</p></div>
+      <div class="card tool rv" style="--d:4"><div class="k">1</div><b>Taller de causas</b><p>Ishikawa y Pareto con el equipo</p></div>
+    </div>
+    <div class="rv" style="--d:3">
+      <div class="note" style="text-transform:uppercase;letter-spacing:.12em">Causas · toca cada espina</div>
+      <div class="fish"><svg viewBox="0 0 720 330" id="fishSvg">
+        <line x1="20" y1="165" x2="560" y2="165" stroke="#0F4C5C" stroke-width="4"/>
+        <path d="M560 115 L700 165 L560 215 Z" fill="#D9541E"/>
+        <text x="575" y="160" fill="#fff" style="font-family:Fraunces,serif;font-size:22px;font-weight:600">12 días</text>
+        <text x="575" y="184" fill="#fff" style="font-family:'IBM Plex Mono',monospace;font-size:11px">para emitir</text>
+      </svg></div>
+      <div class="card cause" id="cause"></div>
+    </div>
+  </div>
+</section>
+
+<section data-notes="Fase III. Deslizar despacio. Contrastar: 12 días contra 3, casi 900 horas de trabajo al mes contra unas 220." class="slide dark" data-phase="Fase III · Planificación" data-title="Antes y después">
+  <div class="eyebrow rv">Fase III · La propuesta</div>
+  <h2 class="rv" style="--d:1">Desliza para ver <em>el cambio.</em></h2>
+  <div class="compare rv" style="--d:2" id="compare">
+    <div class="layer before">
+      <h3>Hoy <small>Proceso manual</small></h3>
+      <div class="mess"><span>Solicitud en papel</span><span>WhatsApp del asesor</span><span>Lista impresa</span><span>Declaración de salud física</span><span>Copiar a Excel</span><span>Plantilla en Word</span><span>Firma en oficina</span><span>Carpeta de archivo</span><span>Aviso de cobro uno a uno</span><span>Conciliación a mano</span><span>Llamadas de cobro</span></div>
+      <div class="kp"><div><b>12</b>días para emitir</div><div><b>892 h</b>de trabajo al mes</div><div><b>14 %</b>de mora</div></div>
+    </div>
+    <div class="layer after"><div class="inner">
+      <h3><small>Emisión Digital</small> Julio 2027</h3>
+      <div class="flow"><span>Solicitud en línea</span><i>→</i><span>Validación automática</span><i>→</i><span>Suscripción con reglas</span><i>→</i><span>Firma electrónica</span><i>→</i><span>Avisos automáticos</span><i>→</i><span>Conciliación y factura</span><i>→</i><span>Tablero</span></div>
+      <div class="kp"><div><b>3</b>días para emitir</div><div><b>222 h</b>de trabajo al mes</div><div><b>8 %</b>de mora</div></div>
+    </div></div>
+    <div class="handle"><span>⇆</span></div>
+    <input type="range" id="cmpRange" min="4" max="96" value="50" aria-label="Comparar antes y después">
+  </div>
+</section>
+
+<section data-notes="Un solo expediente digital de la solicitud al cobro. Pasar el cursor por 3 piezas: solicitud en línea, firma en tableta con huella (válida con la Ley de Mensajes de Datos y Firmas Electrónicas) y avisos automáticos. El anillo es la seguridad de los datos de salud." class="slide" data-phase="Fase III · Planificación" data-title="La solución">
+  <div class="eyebrow rv">Fase III · Propuesta de solución</div>
+  <h2 class="rv" style="--d:1" >Un solo expediente, <em>siete piezas.</em></h2>
+  <div class="hub rv" style="--d:2" id="hub">
+    <div class="ring"><span>SEGURIDAD · ROLES · CIFRADO · BITÁCORA · RESPALDOS</span></div>
+    <div class="core"><div><b>Expediente digital único</b><small>DE LA SOLICITUD AL COBRO</small></div></div>
+  </div>
+</section>
+
+<section data-notes="29 semanas, de enero a julio de 2027. Señalar qué aporta Sisalud en cada etapa: el proyecto también necesita tiempo del cliente." class="slide" data-phase="Fase III · Planificación" data-title="Cronograma">
+  <div class="eyebrow rv">Fase III · Cronograma 2027</div>
+  <h2 class="rv" style="--d:1">29 semanas, <em>tres olas</em> de ejecución.</h2>
+  <div class="gantt rv" style="--d:2" id="gantt"></div>
+  <div class="gdet rv" style="--d:3">
+    <div class="card"><small>Fechas</small><div id="gD"></div></div>
+    <div class="card"><small>Lo que aporta Sisalud</small><div id="gA"></div></div>
+    <div class="card"><small>Entregable o hito</small><div id="gE"></div></div>
+  </div>
+</section>
+
+<section data-notes="Cuatro objetivos medibles, dentro del rango de 3 a 5 de la pauta. Cada uno tiene más resultados clave en el documento escrito." class="slide" data-phase="Fase III · Planificación" data-title="Objetivos">
+  <div class="eyebrow rv">Fase III · Objetivos específicos</div>
+  <h2 class="rv" style="--d:1">Cuatro objetivos, <em>un número cada uno.</em></h2>
+  <div class="obj">
+    <div class="card rv" style="--d:2"><small>O1</small><h3>Emitir en días, no en semanas</h3><div class="ft"><span>12</span><i>→</i><b>3</b></div><p>días de solicitud a contrato</p></div>
+    <div class="card rv" style="--d:3"><small>O2</small><h3>Cobrar a tiempo sin perseguir</h3><div class="ft"><span>14 %</span><i>→</i><b>8 %</b></div><p>contratos en mora</p></div>
+    <div class="card rv" style="--d:4"><small>O3</small><h3>Crecer sin crecer en nómina</h3><div class="ft"><span>100 %</span><i>→</i><b>25 %</b></div><p>del tiempo en tareas operativas</p></div>
+    <div class="card rv" style="--d:5"><small>O4</small><h3>Información confiable y protegida</h3><div class="ft"><span>0 %</span><i>→</i><b>100 %</b></div><p>expedientes digitales y trazables</p></div>
+  </div>
+</section>
+
+<section data-notes="Fase IV: cada ola entrega valor por sí sola y tiene piloto con el 10 % de las solicitudes. Fase V: cómo sabremos que funcionó. Nadie pierde su puesto: las horas liberadas pasan a atención y retención." class="slide" data-phase="Fases IV y V · Ejecución y validación" data-title="Ejecución y validación">
+  <div class="eyebrow rv">Fases IV y V · Ejecución y validación</div>
+  <h2 class="rv" style="--d:1">Tres olas. <em>Cada una se mide antes de seguir.</em></h2>
+  <div class="olas">
+    <div class="card ola rv" style="--d:2"><div class="w">1</div><small>15 MAR – 23 ABR</small><h3>Solicitud y expediente</h3><p>Formulario en línea, validación de documentos y digitalización de los contratos activos.</p></div>
+    <div class="card ola rv" style="--d:3"><div class="w">2</div><small>26 ABR – 4 JUN</small><h3>Emisión y firma</h3><p>Reglas de suscripción, contrato generado desde el modelo aprobado y firma electrónica.</p></div>
+    <div class="card ola rv" style="--d:4"><div class="w">3</div><small>7 JUN – 2 JUL</small><h3>Cobranza y tablero</h3><p>Avisos automáticos, conciliación de pagos, facturación digital y tablero de indicadores.</p></div>
+  </div>
+  <div class="val rv" style="--d:5">
+    <div><b>Línea base firmada</b><p>Los indicadores se miden al inicio y se comparan al final.</p></div>
+    <div><b>Compuertas entre olas</b><p>Sin metas mínimas, no se pasa a la siguiente.</p></div>
+    <div><b>Validación final</b><p>Auditoría de expedientes e informe para el comité.</p></div>
+  </div>
+</section>
+
+<section data-notes="Sisalud ya tiene computadoras y escáneres: solo compra 8 lectores de huella y 2 tabletas de firma. Honorarios: 140 horas a USD 25. El costo mensual es de unos USD 88 (servidor, dominio, correos y SMS). Mostrar el escenario conservador: incluso así se recupera. Los beneficios se calculan sobre el margen, no sobre el ingreso." class="slide dark" data-phase="Estudio financiero" data-title="Inversión y retorno">
+  <div class="eyebrow rv">Estudio financiero de viabilidad</div>
+  <h2 class="rv" style="--d:1">Una inversión <em>que se paga sola.</em></h2>
+  <div class="fin">
+    <div class="card rv" style="--d:2;padding:28px 32px">
+      <small class="lbl">Inversión inicial</small>
+      <div class="big" id="iTot"></div>
+      <div id="invList"></div>
+      <div class="rec"><span>Costo recurrente<br><small style="font-family:var(--mono);font-size:12px;color:#9DB8B4">servidor, dominio, correos y SMS</small></span><b id="rTot"></b></div>
+    </div>
+    <div class="rv" style="--d:3">
+      <div class="scen" id="scen"><button data-f="60">Conservador</button><button data-f="100" class="on">Base</button><button data-f="130">Optimista</button></div>
+      <div class="outs">
+        <div class="card"><small>Se recupera en</small><div class="v" id="oPB"></div></div>
+        <div class="card"><small>Beneficio neto anual</small><div class="v" id="oNet"></div></div>
+      </div>
+      <div class="card chart"><svg id="roiSvg" viewBox="0 0 900 300" preserveAspectRatio="none"></svg></div>
+    </div>
+  </div>
+</section>
+
+<section data-notes="Cerrar con los tres pasos y la fecha de validez de la propuesta. Abrir preguntas." class="slide dark closing" data-phase="Cierre" data-title="Próximos pasos">
+  <div class="eyebrow rv">Próximos pasos</div>
+  <h2 class="rv" style="--d:1">De 12 días<br>a <em>3.</em></h2>
+  <div class="next">
+    <div class="card rv" style="--d:2"><div class="n">01</div><p>Aprobar la propuesta</p><small>ANTES DEL 8 DE ENERO DE 2027</small></div>
+    <div class="card rv" style="--d:3"><div class="n">02</div><p>Firmar el contrato y el acuerdo de confidencialidad</p><small>SEMANA DEL 11 DE ENERO</small></div>
+    <div class="card rv" style="--d:4"><div class="n">03</div><p>Reunión de arranque y línea base</p><small>11 – 22 DE ENERO DE 2027</small></div>
+  </div>
+  <p class="lead rv" style="--d:5;margin-top:46px">Anibal Morillo · Consultor tecnológico</p>
+</section>
+
+</div></div>
+
+<div id="chrome"><div id="bar"></div><div id="phase"></div>
+  <div id="ctrl">
+    <button id="bMenu" aria-label="Índice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+    <button id="bPrev" aria-label="Anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <div id="count"></div>
+    <button id="bNext" aria-label="Siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button id="bFull" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div></div>
+<nav id="menu" aria-label="Índice de diapositivas"><h4>Índice</h4><ol id="menuList"></ol></nav>
+<div id="hint">← → navegar · N notas · F pantalla completa · M índice</div>
+
+<script>
+const M = {"supuestos": {"afiliados": 20000, "contratos": 8000, "personas": 5, "horas_mes_persona": 176, "costo_mensual_persona": 600, "cuota_contrato": 45, "nuevas_mes": 250, "renovaciones_mes": 666.6666666666666, "novedades_mes": 300, "avisos_mes": 8000}, "min_actual": {"nueva": 90, "renov": 15, "noved": 30, "aviso": 1.5}, "min_futuro": {"nueva": 30, "renov": 3, "noved": 10, "aviso": 0.1}, "capacidad_horas": 880, "horas_actual": 892, "horas_futuro": 222, "uso_actual": 101, "uso_futuro": 25, "costo_hora": 3.41, "honorarios": [{"concepto": "Fase I - Contacto y acuerdo", "descripcion": "Reuniones de arranque, alcance, acta de constitución y contrato", "horas": 8, "tarifa": 25, "monto": 200}, {"concepto": "Fase II - Diagnóstico", "descripcion": "Entrevistas, encuestas, recorridos, medición de tiempos, mapa AS-IS e informe", "horas": 28, "tarifa": 25, "monto": 700}, {"concepto": "Fase III - Planificación", "descripcion": "Diseño TO-BE, OKR, hoja de ruta, requisitos y plan de cambio", "horas": 20, "tarifa": 25, "monto": 500}, {"concepto": "Fase IV - Ejecución", "descripcion": "Implementación y configuración de la plataforma, dirección de las 3 olas y pruebas con usuarios", "horas": 56, "tarifa": 25, "monto": 1400}, {"concepto": "Fase V - Validación", "descripcion": "Medición final, auditoría de muestra, informe final y cierre", "horas": 12, "tarifa": 25, "monto": 300}, {"concepto": "Gestión del cambio y capacitación", "descripcion": "Talleres ADKAR, manuales, formación de agentes de cambio", "horas": 16, "tarifa": 25, "monto": 400}], "honorarios_total": 3500, "honorarios_horas": 140, "inversion_unica": {"Honorarios de consultoría": 3500, "Lectores de huella (8 × USD 250)": 2000, "Tabletas de firma electrónica (2 × USD 350)": 700}, "inversion_total": 6200, "recurrente": {"Servidor VPS (USD 15 al mes)": 180, "Dominio": 20, "Correos de aviso con AWS (~10.000 al mes)": 12, "SMS (~8.000 a 10.000 al mes, USD 70)": 840}, "recurrente_total": 1052, "escenarios": {"Conservador": {"factor": 0.6, "beneficios": {"capacidad": 8225, "retencion": 13478, "ventas": 5265, "caja": 1944, "papel": 4680}, "beneficio_anual_pleno": 33592, "neto_anual_pleno": 32540, "payback_mes": 10, "roi_3a": 1144, "flujo_anual": [5871, 32540, 32540, 32540, 32540], "acumulado": [-1033, -2067, -3100, -4133, -5167, -6200, -4888, -3576, -2264, 448, 3159, 5871, 8583, 11294, 14006, 16718, 19429, 22141, 24853, 27564, 30276, 32988, 35699, 38411, 41123, 43834, 46546, 49258, 51969, 54681, 57393, 60104, 62816, 65528, 68239, 70951], "van_3a": 53873, "van_5a": 90987}, "Base": {"factor": 1.0, "beneficios": {"capacidad": 13708, "retencion": 22464, "ventas": 8775, "caja": 3240, "papel": 7800}, "beneficio_anual_pleno": 55987, "neto_anual_pleno": 54935, "payback_mes": 9, "roi_3a": 2002, "flujo_anual": [14269, 54935, 54935, 54935, 54935], "acumulado": [-1033, -2067, -3100, -4133, -5167, -6200, -3955, -1710, 535, 5113, 9691, 14269, 18847, 23425, 28003, 32581, 37159, 41737, 46315, 50892, 55470, 60048, 64626, 69204, 73782, 78360, 82938, 87516, 92094, 96672, 101250, 105827, 110405, 114983, 119561, 124139], "van_3a": 95130, "van_5a": 157786}, "Optimista": {"factor": 1.3, "beneficios": {"capacidad": 17821, "retencion": 29203, "ventas": 11408, "caja": 4212, "papel": 10140}, "beneficio_anual_pleno": 72784, "neto_anual_pleno": 71732, "payback_mes": 9, "roi_3a": 2646, "flujo_anual": [20568, 71732, 71732, 71732, 71732], "acumulado": [-1033, -2067, -3100, -4133, -5167, -6200, -3255, -310, 2635, 8613, 14590, 20568, 26546, 32523, 38501, 44479, 50456, 56434, 62412, 68389, 74367, 80345, 86322, 92300, 98278, 104255, 110233, 116211, 122188, 128166, 134144, 140121, 146099, 152077, 158054, 164032], "van_3a": 126073, "van_5a": 207889}}, "facturacion_anual": 4320000, "parametros": {"margen": 0.2, "costo_capital": 0.15, "horas_liberadas": 670, "costo_no_actuar_anual": 56160}};
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const usd = n => 'USD ' + Math.round(n).toLocaleString('es-VE');
+
+/* ---------- escala ---------- */
+const stage = $('#stage');
+function fit(){ const s = Math.min(innerWidth/1600, innerHeight/900); stage.style.transform = `translate(-50%,-50%) scale(${s})`; }
+addEventListener('resize', fit); fit();
+
+/* ---------- navegación ---------- */
+const slides = $$('.slide'); let cur = 0;
+const enter = {};
+function go(i){
+  i = Math.max(0, Math.min(slides.length-1, i));
+  slides[cur].classList.remove('active'); cur = i; const s = slides[cur];
+  s.classList.add('active');
+  $('#bar').style.width = ((cur+1)/slides.length*100)+'%';
+  $('#count').textContent = String(cur+1).padStart(2,'0')+' / '+slides.length;
+  $('#phase').textContent = s.dataset.phase || '';
+  history.replaceState(null,'','#'+(cur+1));
+  $$('#menuList button').forEach((b,k)=>b.classList.toggle('cur',k===cur));
+  s.querySelectorAll('.count').forEach(countUp);
+  (enter[cur]||[]).forEach(f=>f());
+  if(window.showNotes&&document.getElementById('notes')) showNotes();
+}
+function countUp(el){
+  const to = +el.dataset.to, t0 = performance.now(), dur = 1300;
+  (function tick(t){ const p = Math.min(1,(t-t0)/dur), e = 1-Math.pow(1-p,3);
+    el.textContent = Math.round(to*e).toLocaleString('es-VE'); if(p<1) requestAnimationFrame(tick); })(t0);
+}
+const onEnter = (idx,f) => (enter[idx] = enter[idx]||[]).push(f);
+addEventListener('keydown', e=>{
+  if(e.target.tagName==='INPUT') return;
+  if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){ e.preventDefault(); go(cur+1); }
+  else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){ e.preventDefault(); go(cur-1); }
+  else if(e.key==='Home') go(0); else if(e.key==='End') go(slides.length-1);
+  else if(e.key.toLowerCase()==='f') full(); else if(e.key.toLowerCase()==='m') $('#menu').classList.toggle('open');
+  else if(e.key==='Escape') $('#menu').classList.remove('open');
+});
+$('#bNext').onclick = ()=>go(cur+1); $('#bPrev').onclick = ()=>go(cur-1);
+$('#bMenu').onclick = ()=>$('#menu').classList.toggle('open');
+function full(){ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); }
+$('#bFull').onclick = full;
+let tx=null; addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+addEventListener('touchend',e=>{ if(tx===null) return; const d=e.changedTouches[0].clientX-tx;
+  if(Math.abs(d)>60 && !e.target.closest('input,.compare')) go(cur+(d<0?1:-1)); tx=null; });
+slides.forEach((s,k)=>{ const li=document.createElement('li'); const b=document.createElement('button');
+  b.innerHTML=`<span>${String(k+1).padStart(2,'0')}</span>${s.dataset.title}`; b.onclick=()=>{go(k);$('#menu').classList.remove('open')};
+  li.appendChild(b); $('#menuList').appendChild(li); });
+setTimeout(()=>$('#hint').style.opacity=0, 4500);
+const idxOf = title => slides.findIndex(s=>s.dataset.title===title);
+
+const ICON = {
+  doc:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
+  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',
+  grid:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
+  pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  sign:'<path d="M3 17c3-4 5 2 8-2s3-6 6-3 2 5 4 3"/><path d="M3 21h18"/>',
+  box:'<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/>',
+  bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+  coin:'<circle cx="12" cy="12" r="9"/><path d="M15 9h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9M12 6v2M12 16v2"/>'
+};
+
+/* ---------- S3 proceso ---------- */
+const STEPS = [
+  ['Recepción','doc','Toda planilla y documento se recibe en papel o se pide foto en urgencias.','No hay registro único ni fecha de entrada.'],
+  ['Revisión documental','eye','Revisión visual contra una lista impresa.','Una gran cantidad de los expedientes vuelve incompleto.'],
+  ['Suscripción médica','heart','La declaración de salud en papel viaja al evaluador.','Entre 3 y 4 días de espera.'],
+  ['Registro de datos','grid','Se transcribe a Excel y al sistema administrativo.','Doble digitación y errores.'],
+  ['Contrato','pen','Plantilla de Word editada a mano.','Riesgo de cláusulas desactualizadas.'],
+  ['Firma','sign','El cliente va a la oficina.','A disposicion del tiempo del cliente y costo de traslado para ningun beneficio.'],
+  ['Archivo','box','Carpeta física.','Ubicar un expediente toma minutos y si es antiguo incluso horas o dias.'],
+  ['Avisos de cobro','bell','Correos uno a uno y llamadas.','Avisos que no llegan.'],
+  ['Conciliación','coin','Revisión manual de pago móvil y transferencias.','Desconocimiento de las cuotas. Solo el 30 % se concilia el mismo día.'],
+];
+STEPS.forEach((s,k)=>{ const b=document.createElement('button'); b.className='step';
+  b.innerHTML=`<span class="n">${String(k+1).padStart(2,'0')}</span><b>${s[0]}</b><svg class="ic" viewBox="0 0 24 24">${ICON[s[1]]}</svg>`;
+  b.onclick=()=>pickStep(k); $('#track').appendChild(b); });
+function pickStep(k){ $$('#track .step').forEach((b,j)=>b.classList.toggle('on',j===k)); $('#stepHow').textContent=STEPS[k][2]; $('#stepPain').textContent=STEPS[k][3]; }
+pickStep(7);
+
+/* ---------- S5 FOCO ---------- */
+const FOCO = [
+  ['F','Fijar prioridades','Reduce el proyecto a cuatro objetivos medibles y decide qué se hace primero.',['OKR','Matriz impacto-esfuerzo'],['Objetivo general acordado','Problemas priorizados','OKR y hoja de ruta','Olas en orden de valor','Cumplimiento de OKR']],
+  ['O','Optimizar procesos','Elimina los pasos que no agregan valor antes de automatizar. No se digitaliza el desorden.',['Lean','Mapa de flujo de valor','BPMN 2.0'],['—','Mapa AS-IS y desperdicios','Proceso TO-BE','Automatización','Mejora continua']],
+  ['C','Cambiar con las personas','Prepara al equipo para adoptar el nuevo proceso y sostenerlo en el tiempo.',['ADKAR','Agentes de cambio'],['Patrocinio de la gerencia','Encuesta de disposición','Plan de cambio','Capacitación y piloto','Refuerzo y certificación']],
+  ['O','Operar y medir','Revisa los indicadores cada semana y corrige el rumbo a tiempo.',['Tablero de indicadores','Revisión semanal','Compuertas'],['Línea base firmada','Indicadores medidos','Metas por indicador','Revisión semanal','Informe final']],
+];
+const PH = ['I · Contacto','II · Diagnóstico','III · Planificación','IV · Ejecución','V · Validación'];
+FOCO.forEach((f,k)=>{ const b=document.createElement('button'); b.className='letter';
+  b.innerHTML=`<div class="L">${f[0]}</div><b>${f[1]}</b>`; b.onclick=()=>pickFoco(k); $('#foco').appendChild(b); });
+function pickFoco(k){ $$('#foco .letter').forEach((b,j)=>b.classList.toggle('on',j===k)); const f=FOCO[k];
+  $('#fWhat').textContent=f[2]; $('#fTools').innerHTML=f[3].map(x=>`<span class="pill">${x}</span>`).join('');
+  $('#fPhases').innerHTML=f[4].map((x,i)=>`<div class="ph"><small>Fase ${PH[i]}</small><div>${x}</div></div>`).join(''); }
+pickFoco(0);
+
+/* ---------- S8 Ishikawa ---------- */
+const BONES = [
+  ['Método',120,40,'No hay un proceso documentado. Cada analista trabaja a su manera y las reglas de aprobación viven en la cabeza de la coordinadora.'],
+  ['Tecnología',300,40,'Herramientas sueltas: Excel, Word y correo sin conexión entre sí. Ninguna envía avisos ni guarda el historial del contrato.'],
+  ['Información',480,40,'Los datos se copian varias veces y no hay una sola fuente confiable del estado de cada contrato.'],
+  ['Personas',200,290,'El equipo conoce bien el negocio, pero dedica el 45 % de su tiempo a avisos de cobro y transcripción.'],
+  ['Entorno',400,290,'Cortes de luz e internet, varias monedas y medios de pago que complican la conciliación.'],
+];
+const svg = $('#fishSvg'), NS='http://www.w3.org/2000/svg';
+BONES.forEach((b,k)=>{ const g=document.createElementNS(NS,'g'); g.setAttribute('class','bone');
+  const up = b[2]<165, x2 = b[1]+70;
+  g.innerHTML=`<line x1="${b[1]}" y1="${b[2]}" x2="${x2}" y2="165"/><circle cx="${b[1]}" cy="${b[2]}" r="9"/><text x="${b[1]-10}" y="${up?b[2]-20:b[2]+32}">${b[0]}</text>`;
+  g.onclick=()=>pickBone(k); svg.appendChild(g); });
+function pickBone(k){ $$('#fishSvg .bone').forEach((g,j)=>g.classList.toggle('on',j===k)); $('#cause').innerHTML=`<b>${BONES[k][0]}.</b> ${BONES[k][3]}`; }
+pickBone(1);
+
+/* ---------- S10 comparador ---------- */
+const cmp=$('#compare'), rng=$('#cmpRange');
+rng.addEventListener('input',()=>cmp.style.setProperty('--x',rng.value+'%'));
+onEnter(idxOf('Antes y después'),()=>{ let v=85; rng.value=v; cmp.style.setProperty('--x','85%');
+  const t0=performance.now(); (function a(t){const p=Math.min(1,(t-t0)/1600);v=85-35*(1-Math.pow(1-p,3));
+    rng.value=v;cmp.style.setProperty('--x',v+'%'); if(p<1)requestAnimationFrame(a);})(t0); });
+
+/* ---------- S11 hub ---------- */
+const NODES = [
+  ['1','Solicitud en línea','Formulario web y enlace por WhatsApp para asesores. Número y fecha desde el primer minuto.',[40,30]],
+  ['2','Validación de documentos','Lectura automática de cédula y RIF, y una lista que impide enviar expedientes incompletos.',[20,250]],
+  ['3','Suscripción con reglas','Reglas de aprobación, asignación al evaluador médico y alertas de atraso.',[60,460]],
+  ['4','Contrato y firma electrónica','Contrato desde el modelo aprobado, firmado en tableta con la huella del afiliado. Sin segunda visita.',[1100,20]],
+  ['5','Avisos automáticos','Correo, WhatsApp y SMS con instrucciones de pago y reporte en línea.',[1150,230]],
+  ['6','Conciliación y factura','Pago móvil, transferencias y divisas conciliados; facturación digital según el SENIAT.',[1110,440]],
+  ['7','Tablero de indicadores','Los ocho indicadores de la línea base, actualizados cada día.',[580,530]],
+];
+NODES.forEach((n,k)=>{ const d=document.createElement('button'); d.className='card node';
+  d.style.left=n[3][0]+'px'; d.style.top=n[3][1]+'px';
+  d.innerHTML=`<span class="k">0${n[0]}</span><b>${n[1]}</b><p>${n[2]}</p>`;
+  d.onmouseenter=d.onfocus=d.onclick=()=>{$$('#hub .node').forEach(x=>x.classList.remove('on'));d.classList.add('on')};
+  $('#hub').appendChild(d); });
+$$('#hub .node')[0].classList.add('on');
+
+/* ---------- S12 gantt ---------- */
+const G = [
+  ['Fase I','Contacto y acuerdo',0,2,'11 – 22 ene','Patrocinador designado y acceso a la gerencia.','Contrato firmado y línea base.',''],
+  ['Fase II','Diagnóstico',2,4,'25 ene – 19 feb','11 entrevistas, registro de tiempos por 3 semanas y muestra de expedientes.','Informe de diagnóstico y mapa AS-IS.',''],
+  ['Fase III','Planificación',6,3,'22 feb – 12 mar','Taller de diseño de 2 días y aprobación del presupuesto.','Proceso TO-BE, OKR y hoja de ruta.',''],
+  ['Fase IV · Ola 1','Solicitud y expediente',9,6,'15 mar – 23 abr','Usuarios de prueba y datos maestros de afiliados.','Solicitud en línea y expediente digital en piloto.','exe'],
+  ['Fase IV · Ola 2','Emisión y firma',15,6,'26 abr – 4 jun','Modelos de contrato vigentes y evaluador médico disponible.','Contratos emitidos y firmados en línea.','exe'],
+  ['Fase IV · Ola 3','Cobranza y tablero',21,4,'7 jun – 2 jul','Datos de cobranza y validación de finanzas.','Avisos automáticos, conciliación y tablero.','exe'],
+  ['Fase V','Validación',25,4,'5 – 30 jul','Comité directivo para la aprobación final.','Informe final y evaluación de resultados.','val'],
+];
+const W=29, months=[['ENE',0],['FEB',3],['MAR',7],['ABR',11],['MAY',16],['JUN',20],['JUL',25]];
+let gh=`<div class="gmonths"><div></div><div class="ms">${months.map(m=>`<span style="left:${m[1]/W*100}%">${m[0]}</span>`).join('')}</div></div>`;
+G.forEach((g,k)=>{ gh+=`<div class="grow"><div class="lbl">${g[1]}<small>${g[0].toUpperCase()}</small></div><div class="lane"><div class="gbar ${g[7]}" data-k="${k}" style="left:${g[2]/W*100}%;width:${g[3]/W*100}%;transition-delay:${k*120+200}ms">${g[3]} sem</div></div></div>`; });
+$('#gantt').innerHTML=gh;
+function pickG(k){ $$('.gbar').forEach(b=>b.classList.toggle('on',+b.dataset.k===k)); $('#gD').textContent=G[k][0]+' · '+G[k][4]; $('#gA').textContent=G[k][5]; $('#gE').textContent=G[k][6]; }
+$$('.gbar').forEach(b=>{ b.onmouseenter=b.onclick=()=>pickG(+b.dataset.k); }); pickG(3);
+
+/* ---------- inversión y retorno ---------- */
+const S=M.supuestos, P=M.parametros, INV=M.inversion_total, REC=M.recurrente_total;
+$('#iTot').textContent=usd(INV); $('#rTot').textContent=usd(REC)+' al año';
+$('#invList').innerHTML=Object.entries(M.inversion_unica).map(([k,v])=>`<div><span>${k.replace(/\s*\(.*\)/,'')}</span><span>${usd(v)}</span></div>`).join('');
+function model(f){
+  const tot=(P.horas_liberadas*M.costo_hora*12*0.5 + S.contratos*0.01*0.40*12*S.cuota_contrato*6.5*P.margen + S.nuevas_mes*0.05*12*S.cuota_contrato*6.5*P.margen + S.contratos*S.cuota_contrato*0.06*P.costo_capital + 650*12)*f;
+  let acc=0,pb=null; const series=[];
+  for(let m=1;m<=36;m++){ let x=0; if(m<=6)x-=INV/6; if(m>=7)x+=tot/12*(m<=9?.5:1)-REC/12; acc+=x; series.push(acc); if(pb===null&&acc>=0&&m>6)pb=m; }
+  return {net:tot-REC,pb,series};
+}
+function draw(f){
+  $$('#scen button').forEach(b=>b.classList.toggle('on',+b.dataset.f===f));
+  const r=model(f/100); $('#oPB').textContent=r.pb?('Mes '+r.pb):'> 36 meses'; $('#oNet').textContent=usd(r.net);
+  const s=r.series, lo=Math.min(...s), hi=Math.max(...s), X=i=>40+i/35*840, Y=v=>24+(hi-v)/(hi-lo)*240;
+  const pts=s.map((v,i)=>`${X(i)},${Y(v)}`).join(' ');
+  let g=`<line x1="40" x2="880" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(255,255,255,.35)" stroke-dasharray="4 4"/>`;
+  [0,6,12,18,24,30,35].forEach(i=>g+=`<text x="${X(i)}" y="294" text-anchor="middle">mes ${i+1}</text>`);
+  g+=`<rect x="${X(0)}" y="10" width="${X(5)-X(0)}" height="258" fill="rgba(255,255,255,.05)"/><text x="${(X(0)+X(5))/2}" y="30" text-anchor="middle">implementación</text>`;
+  g+=`<polyline points="${pts}" fill="none" stroke="#F0A07C" stroke-width="3.5" stroke-linejoin="round"/>`;
+  if(r.pb){ const px=X(r.pb-1); g+=`<circle cx="${px}" cy="${Y(0)}" r="7" fill="#fff"/><text x="${px+12}" y="${Y(0)-14}" style="fill:#fff;font-size:15px">recuperación · mes ${r.pb}</text>`; }
+  g+=`<text x="${X(35)}" y="${Y(s[35])-12}" text-anchor="end" style="fill:#fff;font-size:15px">${usd(s[35])} a 3 años</text>`;
+  $('#roiSvg').innerHTML=g;
+}
+$$('#scen button').forEach(b=>b.onclick=()=>draw(+b.dataset.f)); draw(100);
+
+/* ---------- notas del presentador ---------- */
+const notesEl=document.createElement('div'); notesEl.id='notes'; document.body.appendChild(notesEl);
+function showNotes(){ notesEl.innerHTML='<small>NOTAS DEL PRESENTADOR · N PARA OCULTAR</small>'+(slides[cur].dataset.notes||''); }
+addEventListener('keydown',e=>{ if(e.target.tagName!=='INPUT'&&e.key.toLowerCase()==='n'){ notesEl.classList.toggle('open'); showNotes(); }});
+
+/* ---------- inicio ---------- */
+const start = parseInt(location.hash.slice(1)); go(isNaN(start)?0:start-1);
+addEventListener('hashchange',()=>{const n=parseInt(location.hash.slice(1)); if(!isNaN(n)&&n-1!==cur) go(n-1);});
+</script>
+</body>
+</html>
